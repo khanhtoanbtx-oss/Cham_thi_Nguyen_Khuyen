@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# ảnh sinh ra khi chạy thử (tạo lại bằng: python3 tao_anh_thu.py --so-phieu 20 --seed 11 --ra anh_thu)
+anh_thu*/
+anh_kiem_tra/
