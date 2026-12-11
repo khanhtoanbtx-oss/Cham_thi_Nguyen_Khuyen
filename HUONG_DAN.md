@@ -60,3 +60,13 @@ tô bút chì không đều, có vết tẩy, có câu tô 2 đáp án): **đọ
 ## Lưu ý khi chụp
 - Chụp đủ 4 ô vuông góc trong khung hình, phiếu nằm trên nền tối hơn giấy càng tốt.
 - In phiếu ở tỉ lệ 100%. Tránh để bóng tay/điện thoại che các ô vuông góc.
+
+---
+
+# Bước 3 – App điện thoại (thư mục `app/`)
+
+Xem [app/README.md](app/README.md). Tóm tắt:
+- Flutter, một bộ code cho Android + iPhone; phần đọc phiếu viết lại bằng Dart thuần.
+- Kiểm thử: đọc đúng 20/20 ảnh giả lập ở cả hướng thẳng và xoay 90° (40/40 lượt);
+  điểm khớp từng phiếu với bản Python; đọc được file Excel do Python/Excel tạo; ~0,2 giây/phiếu trên máy tính.
+- GitHub Actions tự build APK Android và bản iOS (chưa ký) khi đẩy code.

@@ -1,0 +1,59 @@
+# Tự động kiểm thử và build app mỗi khi đẩy code (hoặc bấm "Run workflow" trong tab Actions).
+# File cài đặt nằm trong mục "Artifacts" của mỗi lần chạy.
+name: Build app
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/build_app.yml"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  android:
+    name: Kiểm thử + APK Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cham-thi-nk-android
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    name: Build iOS (chưa ký)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Đóng gói .ipa (chưa ký – chỉ để kiểm tra build)
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -qr cham-thi-nk-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cham-thi-nk-ios-unsigned
+          path: app/cham-thi-nk-unsigned.ipa

@@ -1,0 +1,13 @@
+{
+ "_ghi_chu": "Số câu dùng trên phiếu chung cho từng môn (theo cấu trúc đề thi TN THPT từ 2025). Có thể sửa hoặc thêm môn. Điểm phần II tính theo số ý đúng trong 1 câu: 1 ý, 2 ý, 3 ý, 4 ý.",
+ "Toan":       {"ten": "Toán",           "phan_1": 12, "phan_2": 4, "phan_3": 6, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0.5},
+ "Vat_li":     {"ten": "Vật lí",         "phan_1": 18, "phan_2": 4, "phan_3": 6, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0.25},
+ "Hoa_hoc":    {"ten": "Hóa học",        "phan_1": 18, "phan_2": 4, "phan_3": 6, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0.25},
+ "Sinh_hoc":   {"ten": "Sinh học",       "phan_1": 18, "phan_2": 4, "phan_3": 6, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0.25},
+ "Lich_su":    {"ten": "Lịch sử",        "phan_1": 24, "phan_2": 4, "phan_3": 0, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0},
+ "Dia_li":     {"ten": "Địa lí",         "phan_1": 18, "phan_2": 4, "phan_3": 6, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0.25},
+ "GDKT_PL":    {"ten": "GD Kinh tế và Pháp luật", "phan_1": 24, "phan_2": 4, "phan_3": 0, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0},
+ "Tin_hoc":    {"ten": "Tin học",        "phan_1": 24, "phan_2": 4, "phan_3": 0, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0},
+ "Cong_nghe":  {"ten": "Công nghệ",      "phan_1": 24, "phan_2": 4, "phan_3": 0, "diem_p1": 0.25, "diem_p2": [0.1, 0.25, 0.5, 1.0], "diem_p3": 0},
+ "Ngoai_ngu":  {"ten": "Ngoại ngữ",      "phan_1": 40, "phan_2": 0, "phan_3": 0, "diem_p1": 0.25, "diem_p2": [0, 0, 0, 0],         "diem_p3": 0}
+}
