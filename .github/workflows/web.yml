@@ -1,0 +1,51 @@
+# Build bản web và đưa lên GitHub Pages (miễn phí với repo công khai,
+# repo riêng tư cần gói GitHub trả phí – xem HUONG_DAN.md để dùng dịch vụ khác).
+# Bật một lần: Settings → Pages → Source: "GitHub Actions".
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - run: >
+          flutter build web --release --no-web-resources-cdn --web-content-hash
+          --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

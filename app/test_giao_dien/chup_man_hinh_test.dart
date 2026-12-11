@@ -3,7 +3,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cham_thi_nk/cham/cham_diem.dart';
 import 'package:cham_thi_nk/du_lieu/excel_io.dart';
 import 'package:cham_thi_nk/du_lieu/kho.dart';
 import 'package:cham_thi_nk/du_lieu/xu_ly.dart';
@@ -84,7 +83,7 @@ void main() {
     await chup(t, '3_tab_dap_an');
     await t.pumpWidget(khung(ManHinhDapAn(kyThi: k, maDe: '0101')));
     await chup(t, '4_sua_dap_an');
-    final anh = File(kho.duongDanAnh(baiDau.id)).readAsBytesSync();
+    final anh = (await t.runAsync(() => kho.docAnh(baiDau.id)))!;
     await t.pumpWidget(khung(ManHinhKetQua(kyThi: k, bai: baiDau, moi: true, anhMoi: anh)));
     await t.runAsync(() => precacheImage(MemoryImage(anh), t.element(find.byType(ManHinhKetQua))));
     await chup(t, '5_ket_qua');

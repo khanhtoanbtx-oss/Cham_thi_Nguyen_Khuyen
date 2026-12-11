@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +28,7 @@ class _ManHinhKetQuaState extends State<ManHinhKetQua> {
   late final MonThi mon = Kho.i.monThi[widget.kyThi.maMon]!;
   TraLoi get tl => widget.bai.traLoi;
   bool _daDoi = false;
+  late final Future<Uint8List?> _anhLuu = Kho.i.docAnh(widget.bai.id);
 
   void _doi(VoidCallback f) => setState(() {
         f();
@@ -74,7 +74,12 @@ class _ManHinhKetQuaState extends State<ManHinhKetQua> {
     final ngoaiDe = cauNgoaiDe(tl, mon);
     final anh = widget.anhMoi != null
         ? Image.memory(widget.anhMoi!, gaplessPlayback: true)
-        : Image.file(File(Kho.i.duongDanAnh(widget.bai.id)), gaplessPlayback: true);
+        : FutureBuilder(
+            future: _anhLuu,
+            builder: (_, s) => s.data == null
+                ? const AspectRatio(aspectRatio: 210 / 297, child: Center(child: CircularProgressIndicator()))
+                : Image.memory(s.data!, gaplessPlayback: true),
+          );
 
     return PopScope(
       canPop: widget.moi || !_daDoi,

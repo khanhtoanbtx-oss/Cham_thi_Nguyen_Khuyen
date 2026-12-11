@@ -70,3 +70,9 @@ Xem [app/README.md](app/README.md). Tóm tắt:
 - Kiểm thử: đọc đúng 20/20 ảnh giả lập ở cả hướng thẳng và xoay 90° (40/40 lượt);
   điểm khớp từng phiếu với bản Python; đọc được file Excel do Python/Excel tạo; ~0,2 giây/phiếu trên máy tính.
 - GitHub Actions tự build APK Android và bản iOS (chưa ký) khi đẩy code.
+
+## Bản web (cho giáo viên dùng iPhone – miễn phí)
+- Cùng code với app; kiểm thử tự động trên trình duyệt: tạo kỳ thi → nhập đáp án Excel → chấm ảnh
+  có sẵn và ảnh "chụp" → xem kết quả → xuất Excel → tải lại trang vẫn còn dữ liệu. Điểm khớp bản Python.
+- Đưa lên mạng bằng GitHub Pages (workflow `web.yml`) hoặc Cloudflare Pages/Netlify.
+- Trên iPhone: Safari → Chia sẻ → "Thêm vào MH chính". Nên xuất Excel sau mỗi buổi chấm.

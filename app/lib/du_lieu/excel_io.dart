@@ -155,3 +155,24 @@ Uint8List _chuanHoaXlsx(Uint8List bytes) {
   }
   return sua ? Uint8List.fromList(ZipEncoder().encode(moi)!) : bytes;
 }
+
+const _coDau = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+const _khongDau = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+
+/// Tên file an toàn cho mọi trình duyệt/hệ điều hành: bỏ dấu, chỉ giữ chữ, số, gạch dưới.
+String tenFileAnToan(String s) {
+  final b = StringBuffer();
+  for (final r in s.runes) {
+    final ch = String.fromCharCode(r);
+    final thuong = ch.toLowerCase();
+    final i = _coDau.indexOf(thuong);
+    if (i >= 0) {
+      b.write(ch == thuong ? _khongDau[i] : _khongDau[i].toUpperCase());
+    } else if (RegExp(r'[A-Za-z0-9]').hasMatch(ch)) {
+      b.write(ch);
+    } else {
+      b.write('_');
+    }
+  }
+  return b.toString().replaceAll(RegExp(r'_+'), '_').replaceAll(RegExp(r'^_|_$'), '');
+}

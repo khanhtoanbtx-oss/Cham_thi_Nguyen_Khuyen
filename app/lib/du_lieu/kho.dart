@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:path_provider/path_provider.dart';
 
 import '../cham/cham_diem.dart';
+import '../nen_tang/luu_tru.dart';
 
 class KyThi {
   final String id;
@@ -63,12 +62,13 @@ class BaiLam {
       );
 }
 
-/// Lưu trữ đơn giản bằng file JSON trong thư mục tài liệu của app.
+/// Dữ liệu của app: kỳ thi, đáp án, bài đã chấm, ảnh phiếu đã nắn.
+/// Lưu bằng file (điện thoại) hoặc IndexedDB (trình duyệt) qua [LuuTru].
 class Kho extends ChangeNotifier {
   Kho._();
   static final Kho i = Kho._();
 
-  late Directory _goc;
+  late LuuTru _lt;
   late Map<String, MonThi> monThi;
   late String mauPhieuJson;
   final List<KyThi> kyThi = [];
@@ -78,51 +78,45 @@ class Kho extends ChangeNotifier {
   Future<void> khoiTao({String? thuMuc}) async {
     monThi = MonThi.tuJson(await rootBundle.loadString('assets/mon_thi.json'));
     mauPhieuJson = await rootBundle.loadString('assets/phieu_toa_do.json');
-    _goc = Directory('${thuMuc ?? (await getApplicationDocumentsDirectory()).path}/cham_thi');
-    await Directory('${_goc.path}/anh').create(recursive: true);
-    final f = File('${_goc.path}/ky_thi.json');
-    if (await f.exists()) {
-      kyThi.addAll([for (final j in jsonDecode(await f.readAsString())) KyThi.fromJson(j)]);
+    _lt = await LuuTru.mo(thuMuc: thuMuc);
+    final s = await _lt.docChu('ky_thi.json');
+    if (s != null) kyThi.addAll([for (final j in jsonDecode(s)) KyThi.fromJson(j)]);
+    for (final k in kyThi) {
+      final b = await _lt.docChu('bai_${k.id}.json');
+      _bai[k.id] = b == null ? [] : [for (final j in jsonDecode(b)) BaiLam.fromJson(j)];
     }
   }
 
   String taoId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   Future<void> luuKyThi() async {
-    await File('${_goc.path}/ky_thi.json').writeAsString(jsonEncode([for (final k in kyThi) k.toJson()]));
+    await _lt.ghiChu('ky_thi.json', jsonEncode([for (final k in kyThi) k.toJson()]));
     notifyListeners();
   }
 
   Future<void> xoaKyThi(KyThi k) async {
     for (final b in baiLam(k.id)) {
-      final f = File(duongDanAnh(b.id));
-      if (await f.exists()) await f.delete();
+      await _lt.xoa(_khoaAnh(b.id));
     }
-    final f = File('${_goc.path}/bai_${k.id}.json');
-    if (await f.exists()) await f.delete();
+    await _lt.xoa('bai_${k.id}.json');
     _bai.remove(k.id);
     kyThi.remove(k);
     await luuKyThi();
   }
 
-  List<BaiLam> baiLam(String kyThiId) {
-    return _bai.putIfAbsent(kyThiId, () {
-      final f = File('${_goc.path}/bai_$kyThiId.json');
-      if (!f.existsSync()) return [];
-      return [for (final j in jsonDecode(f.readAsStringSync())) BaiLam.fromJson(j)];
-    });
-  }
+  List<BaiLam> baiLam(String kyThiId) => _bai.putIfAbsent(kyThiId, () => []);
 
   Future<void> _luuBai(String kyThiId) async {
-    await File('${_goc.path}/bai_$kyThiId.json')
-        .writeAsString(jsonEncode([for (final b in baiLam(kyThiId)) b.toJson()]));
+    await _lt.ghiChu('bai_$kyThiId.json', jsonEncode([for (final b in baiLam(kyThiId)) b.toJson()]));
     notifyListeners();
   }
 
-  String duongDanAnh(String baiId) => '${_goc.path}/anh/$baiId.jpg';
+  String _khoaAnh(String baiId) => 'anh/$baiId.jpg';
+
+  Future<Uint8List?> docAnh(String baiId) => _lt.docBytes(_khoaAnh(baiId));
 
   Future<void> themBai(BaiLam b, Uint8List anhJpg) async {
-    await File(duongDanAnh(b.id)).writeAsBytes(anhJpg);
+    await _lt.ghiBytes(_khoaAnh(b.id), anhJpg);
     baiLam(b.kyThiId).add(b);
     await _luuBai(b.kyThiId);
   }
@@ -130,14 +124,8 @@ class Kho extends ChangeNotifier {
   Future<void> capNhatBai(BaiLam b) => _luuBai(b.kyThiId);
 
   Future<void> xoaBai(BaiLam b) async {
-    final f = File(duongDanAnh(b.id));
-    if (await f.exists()) await f.delete();
+    await _lt.xoa(_khoaAnh(b.id));
     baiLam(b.kyThiId).removeWhere((x) => x.id == b.id);
     await _luuBai(b.kyThiId);
-  }
-
-  Future<File> fileTam(String ten, List<int> bytes) async {
-    final d = await getTemporaryDirectory();
-    return File('${d.path}/$ten').writeAsBytes(bytes);
   }
 }

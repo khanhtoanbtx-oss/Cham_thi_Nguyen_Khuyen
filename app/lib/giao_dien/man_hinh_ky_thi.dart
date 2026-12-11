@@ -1,11 +1,10 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../cham/cham_diem.dart';
 import '../du_lieu/excel_io.dart';
 import '../du_lieu/kho.dart';
 import '../du_lieu/xu_ly.dart';
+import '../nen_tang/tien_ich.dart';
 import 'man_hinh_dap_an.dart';
 import 'man_hinh_ket_qua.dart';
 import 'man_hinh_quet.dart';
@@ -196,23 +195,25 @@ class ManHinhKyThi extends StatelessWidget {
   }
 
   Future<void> _nhapExcel(BuildContext context) async {
-    final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['xlsx']);
-    if (f == null) return;
-    final bytes = await f.readAsBytes();
     try {
+      final chon = await chonFile(anh: false);
+      if (chon.isEmpty) return;
+      final bytes = chon.first.$2;
       final ds = docDapAnExcel(bytes, mon);
       kyThi.dapAn.addAll(ds);
       await Kho.i.luuKyThi();
       if (context.mounted) _bao(context, 'Đã nhập đáp án ${ds.length} mã đề: ${ds.keys.join(', ')}');
     } on FormatException catch (e) {
       if (context.mounted) _bao(context, 'File không đúng định dạng: ${e.message}');
+    } catch (e, st) {
+      debugPrint('Lỗi nhập Excel: $e\n$st');
+      if (context.mounted) _bao(context, 'Không đọc được file Excel: $e');
     }
   }
 
   Future<void> _taiMau(BuildContext context) async {
     final bytes = mauDapAnExcel(mon, kyThi.dapAn.keys.toList()..sort());
-    final f = await Kho.i.fileTam('dap_an_${mon.ma}.xlsx', bytes);
-    await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], text: 'File đáp án mẫu môn ${mon.ten}'));
+    await chiaSeFile('dap_an_${mon.ma}.xlsx', bytes, 'File đáp án mẫu môn ${mon.ten}');
   }
 
   Future<void> _xuatExcel(BuildContext context) async {
@@ -221,9 +222,8 @@ class ManHinhKyThi extends StatelessWidget {
       _bao(context, 'Chưa có bài nào để xuất');
       return;
     }
-    final ten = kyThi.ten.replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '_');
-    final f = await Kho.i.fileTam('ket_qua_$ten.xlsx', xuatKetQua(kyThi, mon, bai));
-    await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], text: 'Kết quả ${kyThi.ten}'));
+    final ten = tenFileAnToan(kyThi.ten);
+    await chiaSeFile('ket_qua_$ten.xlsx', xuatKetQua(kyThi, mon, bai), 'Kết quả ${kyThi.ten}');
   }
 
   // ------------------------------------------------------------ chấm bài
@@ -240,7 +240,7 @@ class ManHinhKyThi extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.camera_alt),
             title: const Text('Chụp bằng camera'),
-            subtitle: const Text('Tự chụp khi thấy đủ 4 góc phiếu'),
+            subtitle: Text(laWeb ? 'Mở camera của máy, chụp rõ cả 4 ô vuông góc' : 'Tự chụp khi thấy đủ 4 góc phiếu'),
             onTap: () => Navigator.pop(c, 0),
           ),
           ListTile(
@@ -253,15 +253,67 @@ class ManHinhKyThi extends StatelessWidget {
       ),
     );
     if (!context.mounted) return;
-    if (chon == 0) {
+    if (chon == 0 && laWeb) {
+      await _chupWeb(context);
+    } else if (chon == 0) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => ManHinhQuet(kyThi: kyThi)));
     } else if (chon == 1) {
       await _chamTuAnh(context);
     }
   }
 
+  /// Web: chụp bằng camera gốc của máy, chấm, xem kết quả, rồi hỏi chụp tiếp.
+  Future<void> _chupWeb(BuildContext context) async {
+    while (context.mounted) {
+      final bytes = await chupAnhCamera();
+      if (bytes == null || !context.mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const AlertDialog(
+          content: Row(children: [CircularProgressIndicator(), SizedBox(width: 16), Text('Đang chấm...')]),
+        ),
+      );
+      final kq = await xuLyAnh(bytes, Kho.i.mauPhieuJson);
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      if (kq.loi != null) {
+        final lai = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('Không đọc được phiếu'),
+            content: Text('${kq.loi}.\nHãy chụp lại: đủ 4 ô vuông góc, đủ sáng, không rung.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Thôi')),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Chụp lại')),
+            ],
+          ),
+        );
+        if (lai != true) return;
+        continue;
+      }
+      final bai = BaiLam(Kho.i.taoId(), kyThi.id, kq.traLoi!, kq.daTo, kq.canhBao, kq.nguong, DateTime.now());
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => ManHinhKetQua(kyThi: kyThi, bai: bai, moi: true, anhMoi: kq.anhJpg)),
+      );
+      if (!context.mounted) return;
+      final tiep = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Chấm bài tiếp theo?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Xong')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Chụp phiếu tiếp')),
+          ],
+        ),
+      );
+      if (tiep != true) return;
+    }
+  }
+
   Future<void> _chamTuAnh(BuildContext context) async {
-    final files = await FilePicker.pickFiles(type: FileType.image);
+    final files = await chonFile(anh: true, nhieu: true);
     if (files.isEmpty || !context.mounted) return;
     final tienDo = ValueNotifier<String>('Đang chấm...');
     showDialog(
@@ -278,11 +330,11 @@ class ManHinhKyThi extends StatelessWidget {
     var ok = 0;
     final loi = <String>[];
     for (var i = 0; i < files.length; i++) {
-      final f = files[i];
-      tienDo.value = 'Đang chấm ${i + 1}/${files.length}\n${f.name}';
-      final kq = await xuLyAnh(await f.readAsBytes(), Kho.i.mauPhieuJson);
+      final (ten, bytes) = files[i];
+      tienDo.value = 'Đang chấm ${i + 1}/${files.length}\n$ten';
+      final kq = await xuLyAnh(bytes, Kho.i.mauPhieuJson);
       if (kq.loi != null) {
-        loi.add('${f.name}: ${kq.loi}');
+        loi.add('$ten: ${kq.loi}');
         continue;
       }
       await Kho.i.themBai(

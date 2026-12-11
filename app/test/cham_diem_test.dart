@@ -74,6 +74,11 @@ void main() {
     File('/tmp/claude-0/s/934816976492/scratchpad/ket_qua_dart.xlsx').writeAsBytesSync(xuatKetQua(k, toan, bai));
   });
 
+  test('tên file không dấu', () {
+    expect(tenFileAnToan('Thi thử lần 1 – 12A1'), 'Thi_thu_lan_1_12A1');
+    expect(tenFileAnToan('Kiểm tra ĐỊA LÍ'), 'Kiem_tra_DIA_LI');
+  });
+
   test('file Excel đáp án mẫu đọc lại được', () {
     final b = mauDapAnExcel(toan, ['0101']);
     final ex = Excel.decodeBytes(b);
