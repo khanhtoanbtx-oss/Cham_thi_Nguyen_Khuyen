@@ -71,7 +71,6 @@ void main() {
     final x = Excel.decodeBytes(xuatKetQua(k, toan, bai));
     expect(x.tables['Kết quả']!.maxRows, bai.length + 1);
     expect(x.tables['Chi tiết']!.maxRows, bai.length + 1);
-    File('/tmp/claude-0/s/934816976492/scratchpad/ket_qua_dart.xlsx').writeAsBytesSync(xuatKetQua(k, toan, bai));
   });
 
   test('tên file không dấu', () {
