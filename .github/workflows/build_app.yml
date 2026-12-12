@@ -8,6 +8,9 @@ on:
     paths: ["app/**", ".github/workflows/build_app.yml"]
   workflow_dispatch:
 
+permissions:
+  contents: write  # để đăng file APK lên mục Releases
+
 defaults:
   run:
     working-directory: app
@@ -35,6 +38,18 @@ jobs:
         with:
           name: cham-thi-nk-android
           path: app/build/app/outputs/flutter-apk/app-release.apk
+      # Đường dẫn tải cố định, không cần đăng nhập:
+      # https://github.com/<chủ repo>/<repo>/releases/latest/download/cham-thi-nk.apk
+      - name: Đăng APK lên Releases (bản mới nhất)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk cham-thi-nk.apk
+          gh release delete ban-moi-nhat --yes --cleanup-tag || true
+          gh release create ban-moi-nhat cham-thi-nk.apk --latest \
+            --title "Chấm thi NK – bản mới nhất" \
+            --notes "File cài Android: tải cham-thi-nk.apk, mở file và cho phép cài ứng dụng không rõ nguồn. Bản web cho iPhone: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
   ios:
     name: Build iOS (chưa ký)
